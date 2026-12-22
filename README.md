@@ -6,21 +6,12 @@ An educational multi-agent application that demonstrates agent-to-agent (A2A) co
 
 ## Architecture
 
-```text
-User / sample expenses
-          |
-          v
-+-------------------+       A2A/HTTP        +-------------------+
-|  ExpenseReporter  | --------------------> |   FinanceHelper   |
-|  Amazon Bedrock   |                       |   Amazon Bedrock  |
-+-------------------+ <-------------------- +-------------------+
-          |          structured analysis             |
-          v                                          v
-   Final expense report                    Deterministic financial tools
-                                           - parse transactions
-                                           - calculate totals
-                                           - group by category
-                                           - identify patterns
+```mermaid
+flowchart LR
+    user["User / sample expenses"] --> reporter["ExpenseReporter<br/>Amazon Bedrock"]
+    reporter <-->|"A2A / HTTP"| finance["FinanceHelper<br/>Amazon Bedrock"]
+    finance --> tools["Deterministic financial tools<br/>Parse transactions<br/>Calculate totals<br/>Group by category<br/>Identify patterns"]
+    reporter --> report["Final expense report"]
 ```
 
 The request flow is:

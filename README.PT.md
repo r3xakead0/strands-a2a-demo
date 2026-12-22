@@ -6,21 +6,12 @@ Uma aplicação multiagente educacional que demonstra a comunicação agente a a
 
 ## Arquitetura
 
-```text
-Usuário / despesas de exemplo
-          |
-          v
-+-------------------+       A2A/HTTP        +-------------------+
-|  ExpenseReporter  | --------------------> |   FinanceHelper   |
-|  Amazon Bedrock   |                       |   Amazon Bedrock  |
-+-------------------+ <-------------------- +-------------------+
-          |          análise estruturada             |
-          v                                          v
-   Relatório final de despesas             Ferramentas financeiras determinísticas
-                                           - interpretar transações
-                                           - calcular totais
-                                           - agrupar por categoria
-                                           - identificar padrões
+```mermaid
+flowchart LR
+    usuario["Usuário / despesas de exemplo"] --> reporter["ExpenseReporter<br/>Amazon Bedrock"]
+    reporter <-->|"A2A / HTTP"| finance["FinanceHelper<br/>Amazon Bedrock"]
+    finance --> ferramentas["Ferramentas financeiras determinísticas<br/>Interpretar transações<br/>Calcular totais<br/>Agrupar por categoria<br/>Identificar padrões"]
+    reporter --> relatorio["Relatório final de despesas"]
 ```
 
 O fluxo de uma solicitação é:
