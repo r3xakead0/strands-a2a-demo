@@ -1,122 +1,255 @@
-# Strands A2A expense demo
+# Strands A2A Expense Demo
 
-Proyecto educativo con dos agentes Strands independientes:
+[English](README.md) | [Español](README.ES.md) | [Português](README.PT.md)
+
+An educational multi-agent application that demonstrates agent-to-agent (A2A) communication with the Strands Agents SDK and Amazon Bedrock. An `ExpenseReporter` agent delegates financial analysis to an independent `FinanceHelper` agent, which exposes its capabilities through an A2A server and uses deterministic tools for all monetary calculations.
+
+## Architecture
 
 ```text
-ExpenseReporter -- A2A --> FinanceHelper -- Amazon Bedrock
-       |                         |
-       +-- Amazon Bedrock        +-- herramientas financieras deterministas
+User / sample expenses
+          |
+          v
++-------------------+       A2A/HTTP        +-------------------+
+|  ExpenseReporter  | --------------------> |   FinanceHelper   |
+|  Amazon Bedrock   |                       |   Amazon Bedrock  |
++-------------------+ <-------------------- +-------------------+
+          |          structured analysis             |
+          v                                          v
+   Final expense report                    Deterministic financial tools
+                                           - parse transactions
+                                           - calculate totals
+                                           - group by category
+                                           - identify patterns
 ```
 
-La fase MCP/DataAgent queda deliberadamente pendiente hasta validar esta ruta A2A con una identidad AWS real.
+The request flow is:
 
-## Auditoría del entorno
+1. `ExpenseReporter` receives the expense lines.
+2. Its `analyze_expenses` tool calls `FinanceHelper` over A2A.
+3. `FinanceHelper` uses `analyze_expense_data` to parse and calculate the results.
+4. The structured analysis returns over A2A.
+5. `ExpenseReporter` turns that analysis into a concise report.
 
-Versiones encontradas y comprobadas el 15 de diciembre de 2026:
+Each A2A conversation receives an isolated `FinanceHelper` agent through `agent_factory`. Both agents use Amazon Bedrock for model inference, while totals and category values are calculated with Python `Decimal` rather than by the model.
 
-| Componente | Versión instalada | Uso en esta fase |
+## Features
+
+- A2A Agent Card discovery and HTTP communication.
+- Separate reporter and finance agents.
+- Decimal-safe totals rounded to two places.
+- Deterministic expense categories and spending patterns.
+- Centralized AWS profile, region, model, retry, and token configuration.
+- Early AWS identity validation with actionable authentication errors.
+- Unit and local A2A integration tests that use fake models and consume no Bedrock tokens.
+
+## Requirements
+
+- Python 3.10 or later. The project is currently verified with Python 3.15.2.
+- An AWS account with Amazon Bedrock model access.
+- AWS credentials available through the standard Boto3 credential chain. IAM Identity Center (AWS SSO) is recommended for local development.
+- Permission to invoke the selected model or inference profile:
+  - `bedrock:InvokeModel`
+  - `bedrock:InvokeModelWithResponseStream`
+
+The direct Python dependencies are pinned in `requirements.txt`:
+
+| Dependency | Version | Purpose |
 | --- | ---: | --- |
-| Python | 3.15.2 | Runtime local |
-| strands-agents | 1.70.0 | Agentes, Bedrock y A2A |
-| strands-agents-tools | 0.9.0 | Instalado, pero no requerido |
-| a2a-sdk | 0.3.26 | Transporte y Agent Card |
-| boto3 | 1.45.1 | Sesión AWS/Bedrock |
-| botocore | 1.45.1 | Credenciales, reintentos y errores |
-| mcp | 2.3.0 | Dependencia instalada; integración aplazada |
+| `strands-agents[a2a]` | 1.70.0 | Agents, Bedrock model provider, and A2A integration |
+| `a2a-sdk` | 0.3.26 | A2A types, transport, and Agent Card support |
+| `boto3` | 1.45.1 | AWS sessions and service clients |
+| `botocore` | 1.45.1 | Credential errors and retry configuration |
 
-Las dependencias declaran Python `>=3.10`, y las APIs usadas fueron comprobadas contra las firmas instaladas. El servidor usa `agent_factory`, recomendado por Strands para aislar conversaciones; el modo anterior `A2AServer(agent=...)` está deprecado.
+## Installation
 
-## Causa del error AWS
-
-Sin `AWS_PROFILE`, Boto3 selecciona `default`. En este entorno, `default` carga claves estáticas desde `~/.aws/credentials`, y `sts:GetCallerIdentity` devuelve `InvalidClientTokenId`. Bedrock devuelve consecuentemente `UnrecognizedClientException`. Esto ocurre antes de ejecutar la comunicación A2A.
-
-El proyecto no escribe ni imprime credenciales. `aws_config.py` selecciona el perfil y la región desde el entorno, valida la identidad con STS y crea `BedrockModel` con `max_tokens` explícito y reintentos adaptativos.
-
-## Preparación
+Create and activate a virtual environment, then install the dependencies:
 
 ```bash
+python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-Elige uno de tus perfiles IAM Identity Center y autentícate. Sustituye el nombre del ejemplo por el perfil correcto para la cuenta que tenga acceso a Bedrock:
+On Windows PowerShell, activate the environment with:
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+## AWS authentication
+
+List the configured profiles and authenticate with a profile that has access to Amazon Bedrock. Replace `my-sso-profile` with the appropriate profile name:
 
 ```bash
+aws configure list-profiles
+
 aws sso login --profile my-sso-profile
+aws sts get-caller-identity --profile my-sso-profile
+
 export AWS_PROFILE=my-sso-profile
 export AWS_DEFAULT_REGION=us-east-1
 export BEDROCK_MODEL_ID=global.anthropic.claude-sonnet-4-6
 ```
 
-Valida identidad y disponibilidad sin invocar el modelo:
+Validate the selected identity and inference profile without invoking the model:
 
 ```bash
-aws sts get-caller-identity --profile "$AWS_PROFILE" --region "$AWS_DEFAULT_REGION"
+aws sts get-caller-identity \
+  --profile "$AWS_PROFILE" \
+  --region "$AWS_DEFAULT_REGION"
+
 aws bedrock list-inference-profiles \
   --profile "$AWS_PROFILE" \
   --region "$AWS_DEFAULT_REGION" \
   --query "inferenceProfileSummaries[?inferenceProfileId=='$BEDROCK_MODEL_ID']"
 ```
 
-La identidad necesita `bedrock:InvokeModel` y `bedrock:InvokeModelWithResponseStream` sobre el modelo/perfil de inferencia utilizado. El prefijo `global.` permite enrutamiento fuera de una geografía fija; usa un perfil `us.` si necesitas residencia dentro de Estados Unidos y está disponible para el modelo.
+The default model ID uses a `global.` inference profile, which may route inference outside a fixed geography. Select a compatible regional profile, such as a `us.` profile, when your workload has data residency requirements.
 
-## Ejecución
+The application never accepts, stores, or prints access keys. `aws_config.py` delegates credential resolution to Boto3, validates the caller with AWS STS, and then creates the Bedrock model.
 
-Terminal 1, servidor FinanceHelper:
+## Configuration
+
+The repository includes `.env.example` as a reference. The application does **not** load `.env` files automatically; export the variables in the shell or source your own environment file before starting each process.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `AWS_PROFILE` | Boto3 default chain | AWS CLI/SSO profile. `AWS_DEFAULT_PROFILE` is also supported. |
+| `AWS_DEFAULT_REGION` | `us-east-1` | AWS region. `AWS_REGION` is used when this variable is absent. |
+| `BEDROCK_MODEL_ID` | `global.anthropic.claude-sonnet-4-6` | Bedrock model or inference profile ID. |
+| `BEDROCK_MAX_TOKENS` | `2048` | Positive integer limiting model output. |
+| `FINANCE_AGENT_HOST` | `127.0.0.1` | Finance server bind address. |
+| `FINANCE_AGENT_PORT` | `9001` | Finance server port. |
+| `FINANCE_AGENT_URL` | `http://127.0.0.1:9001` | Finance endpoint used by `ExpenseReporter`. |
+| `FINANCE_AGENT_PUBLIC_URL` | Derived from host and port | Public URL advertised in the Agent Card. Set it when the external address differs from the bind address. |
+
+To use a local environment file:
+
+```bash
+cp .env.example .env
+# Edit .env with your profile and model settings.
+set -a
+source .env
+set +a
+```
+
+## Running the demo
+
+Keep the virtual environment active and make the AWS variables available in both terminals.
+
+Terminal 1 — start `FinanceHelper`:
 
 ```bash
 python finance_agent.py
 ```
 
-La Agent Card queda en:
+Its Agent Card is available at:
 
 ```bash
 curl http://127.0.0.1:9001/.well-known/agent-card.json
 ```
 
-Terminal 2, ExpenseReporter:
+Terminal 2 — run `ExpenseReporter`:
 
 ```bash
 python reporter_agent.py
 ```
 
-Variables opcionales disponibles en `.env.example`:
+The reporter sends these built-in sample transactions:
 
-- `FINANCE_AGENT_HOST` y `FINANCE_AGENT_PORT`: dirección de escucha.
-- `FINANCE_AGENT_URL`: endpoint que consume ExpenseReporter.
-- `FINANCE_AGENT_PUBLIC_URL`: URL pública anunciada en la Agent Card.
-- `BEDROCK_MAX_TOKENS`: límite explícito de salida; predeterminado `2048`.
+```text
+Coffee: 5.50
+Uber: 25.00
+Restaurant: 40.00
+Groceries: 65.00
+```
 
-## Pruebas sin consumo de tokens
+The exact prose is model-generated, but the financial tools produce a total of `135.50`, with the following category totals:
 
-Todas las pruebas usan modelos simulados y no llaman a Amazon Bedrock:
+| Category | Total |
+| --- | ---: |
+| Food & Dining | 45.50 |
+| Transport | 25.00 |
+| Groceries | 65.00 |
+
+## Accepted expense format
+
+`FinanceHelper` parses one transaction per line in `Name: amount` format. A leading list marker and dollar sign are optional, and either a period or comma can be used as the decimal separator:
+
+```text
+Coffee: 5.50
+- Taxi: $12.00
+* Market: 32,40
+```
+
+The current deterministic categorization rules recognize transport, groceries, and food/dining keywords. All other transaction names are assigned to `Other`. Lines that do not match the expected format are ignored; the request fails if no valid expense is found.
+
+## Tests
+
+Run the complete test suite with:
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-Las pruebas unitarias cubren configuración, parsing, totales, categorías y herramientas. `test_a2a_integration.py` levanta un servidor HTTP local, consulta la Agent Card, descubre FinanceHelper con `A2AAgent`, envía una solicitud A2A y ejecuta ExpenseReporter de extremo a extremo. El total esperado y verificado es `135.50`.
+The tests do not require AWS credentials and do not call Amazon Bedrock. They cover:
 
-## Estructura actual
+- AWS environment parsing, authentication errors, and Bedrock model configuration.
+- Expense parsing, decimal-safe totals, categories, and pattern detection.
+- Agent construction and tool registration.
+- Agent Card availability and A2A discovery.
+- An end-to-end local HTTP exchange between `ExpenseReporter` and `FinanceHelper`.
+
+## Troubleshooting
+
+### `InvalidClientTokenId`, `ExpiredToken`, or `UnrecognizedClientException`
+
+The selected credentials are invalid or expired. Reauthenticate and verify the same profile used by the application:
+
+```bash
+aws sso login --profile "$AWS_PROFILE"
+aws sts get-caller-identity \
+  --profile "$AWS_PROFILE" \
+  --region "$AWS_DEFAULT_REGION"
+```
+
+If `AWS_PROFILE` is not set, Boto3 may select credentials from the `default` profile or another provider in its credential chain.
+
+### The inference profile query returns no result
+
+Confirm that `BEDROCK_MODEL_ID` is available in `AWS_DEFAULT_REGION`, that model access is enabled for the account, and that the selected profile belongs to the intended AWS account.
+
+### `ExpenseReporter` cannot reach `FinanceHelper`
+
+Start `finance_agent.py` first, check the Agent Card URL with `curl`, and ensure `FINANCE_AGENT_URL` matches the server host and port.
+
+### `BEDROCK_MAX_TOKENS must be an integer`
+
+Set `BEDROCK_MAX_TOKENS` to a positive whole number, for example `2048`.
+
+## Project structure
 
 ```text
 .
-├── aws_config.py
-├── finance_agent.py
-├── financial_tools.py
-├── reporter_agent.py
+├── aws_config.py              # AWS identity and Bedrock model configuration
+├── finance_agent.py           # FinanceHelper agent and A2A server
+├── financial_tools.py         # Deterministic parsing and calculations
+├── reporter_agent.py          # ExpenseReporter agent and A2A client
 ├── tests/
-│   ├── fakes.py
+│   ├── fakes.py               # Token-free model doubles
 │   ├── test_a2a_integration.py
 │   ├── test_aws_config.py
 │   ├── test_finance_agent.py
 │   ├── test_financial_tools.py
 │   └── test_reporter_agent.py
 ├── .env.example
-├── .gitignore
-├── README.md
+├── README.md                  # English
+├── README.ES.md               # Spanish
+├── README.PT.md               # Portuguese
 └── requirements.txt
 ```
 
-No se añadió MCP, DataAgent, Docker ni infraestructura AWS en esta fase.
+## Current scope
 
+This repository focuses on validating the two-agent A2A path with Amazon Bedrock. MCP, DataAgent, Docker packaging, and AWS infrastructure deployment are intentionally outside the current implementation.
