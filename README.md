@@ -80,7 +80,7 @@ aws sts get-caller-identity --profile my-sso-profile
 
 export AWS_PROFILE=my-sso-profile
 export AWS_DEFAULT_REGION=us-east-1
-export BEDROCK_MODEL_ID=global.anthropic.claude-sonnet-4-6
+export BEDROCK_MODEL_ID=global.amazon.ergo-1.0
 ```
 
 Validate the selected identity and inference profile without invoking the model:
@@ -96,9 +96,32 @@ aws bedrock list-inference-profiles \
   --query "inferenceProfileSummaries[?inferenceProfileId=='$BEDROCK_MODEL_ID']"
 ```
 
-The default model ID uses a `global.` inference profile, which may route inference outside a fixed geography. Select a compatible regional profile, such as a `us.` profile, when your workload has data residency requirements.
+The demo uses the global inference profile for Amazon Ergo 1.0. Set `BEDROCK_MODEL_ID=us.amazon.ergo-1.0` to route inference within the United States from a supported source region. [Amazon Ergo 1.0 model card](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html)
 
 The application never accepts, stores, or prints access keys. `aws_config.py` delegates credential resolution to Boto3, validates the caller with AWS STS, and then creates the Bedrock model.
+
+## Browse Bedrock models
+
+### List providers in `us-east-1`
+
+```bash
+aws bedrock list-foundation-models \
+  --region us-east-1 \
+  --query 'modelSummaries[*].providerName' \
+  --output text | tr '\t' '\n' | sort -u
+```
+
+### List Amazon models
+
+```bash
+aws bedrock list-foundation-models \
+  --by-provider Amazon \
+  --region us-east-1 \
+  --query 'modelSummaries[*].{ID:modelId,Name:modelName,Status:modelLifecycle.status}' \
+  --output table
+```
+
+Replace `Amazon` with another provider from the first command. To use Ergo, select an inference profile ID with `list-inference-profiles`. The model catalog lists foundation model IDs such as `amazon.ergo-1.0`. [AWS CLI reference](https://docs.aws.amazon.com/cli/latest/reference/bedrock/list-foundation-models.html)
 
 ## Configuration
 
@@ -108,8 +131,8 @@ The repository includes `.env.example` as a reference. The application does **no
 | --- | --- | --- |
 | `AWS_PROFILE` | Boto3 default chain | AWS CLI/SSO profile. `AWS_DEFAULT_PROFILE` is also supported. |
 | `AWS_DEFAULT_REGION` | `us-east-1` | AWS region. `AWS_REGION` is used when this variable is absent. |
-| `BEDROCK_MODEL_ID` | `global.anthropic.claude-sonnet-4-6` | Bedrock model or inference profile ID. |
-| `BEDROCK_MAX_TOKENS` | `2048` | Positive integer limiting model output. |
+| `BEDROCK_MODEL_ID` | `global.amazon.ergo-1.0` | Bedrock model or inference profile ID. |
+| `BEDROCK_MAX_TOKENS` | `8192` | Positive integer limiting output, including reasoning tokens. [Ergo token guidance](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0-coding-tools.html) |
 | `FINANCE_AGENT_HOST` | `127.0.0.1` | Finance server bind address. |
 | `FINANCE_AGENT_PORT` | `9001` | Finance server port. |
 | `FINANCE_AGENT_URL` | `http://127.0.0.1:9001` | Finance endpoint used by `ExpenseReporter`. |
@@ -219,7 +242,7 @@ Start `python -m strands_a2a_demo.finance_agent` first, check the Agent Card URL
 
 ### `BEDROCK_MAX_TOKENS must be an integer`
 
-Set `BEDROCK_MAX_TOKENS` to a positive whole number, for example `2048`.
+Set `BEDROCK_MAX_TOKENS` to a positive whole number, for example `8192`.
 
 ## Project structure
 

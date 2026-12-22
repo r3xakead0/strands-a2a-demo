@@ -13,6 +13,11 @@ from strands_a2a_demo.aws_config import (
 
 
 class AwsConfigTests(unittest.TestCase):
+    def test_defaults_use_amazon_ergo_inference_profile(self):
+        settings = load_aws_settings({})
+        self.assertEqual(settings.model_id, "global.amazon.ergo-1.0")
+        self.assertEqual(settings.max_tokens, 8192)
+
     def test_environment_selects_profile_region_and_model(self):
         settings = load_aws_settings(
             {
@@ -25,6 +30,7 @@ class AwsConfigTests(unittest.TestCase):
 
         self.assertEqual(settings.profile_name, "demo-sso")
         self.assertEqual(settings.region_name, "us-east-1")
+        self.assertEqual(settings.model_id, "global.example.model")
         self.assertEqual(settings.max_tokens, 1024)
 
     def test_invalid_max_tokens_is_rejected(self):

@@ -37,8 +37,8 @@ __all__ = [
 
 
 DEFAULT_AWS_REGION = "us-east-1"
-DEFAULT_MODEL_ID = "global.anthropic.claude-sonnet-4-6"
-DEFAULT_MAX_TOKENS = 2048
+DEFAULT_MODEL_ID = "global.amazon.ergo-1.0"
+DEFAULT_MAX_TOKENS = 8192
 
 
 class AwsConfigurationError(RuntimeError):
