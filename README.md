@@ -43,7 +43,7 @@ Each A2A conversation receives an isolated `FinanceHelper` agent through `agent_
   - `bedrock:InvokeModel`
   - `bedrock:InvokeModelWithResponseStream`
 
-The direct Python dependencies are pinned in `requirements.txt`:
+The direct Python dependencies are pinned in `pyproject.toml`.
 
 | Dependency | Version | Purpose |
 | --- | ---: | --- |
@@ -54,12 +54,12 @@ The direct Python dependencies are pinned in `requirements.txt`:
 
 ## Installation
 
-Create and activate a virtual environment, then install the dependencies:
+From the repository root, create a virtual environment and install the demo.
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install -e .
 ```
 
 On Windows PowerShell, activate the environment with:
@@ -132,7 +132,7 @@ Keep the virtual environment active and make the AWS variables available in both
 Terminal 1 — start `FinanceHelper`:
 
 ```bash
-python finance_agent.py
+python -m strands_a2a_demo.finance_agent
 ```
 
 Its Agent Card is available at:
@@ -144,8 +144,10 @@ curl http://127.0.0.1:9001/.well-known/agent-card.json
 Terminal 2 — run `ExpenseReporter`:
 
 ```bash
-python reporter_agent.py
+python -m strands_a2a_demo.reporter_agent
 ```
+
+The original launchers, `python finance_agent.py` and `python reporter_agent.py`, also work after installation.
 
 The reporter sends these built-in sample transactions:
 
@@ -213,7 +215,7 @@ Confirm that `BEDROCK_MODEL_ID` is available in `AWS_DEFAULT_REGION`, that model
 
 ### `ExpenseReporter` cannot reach `FinanceHelper`
 
-Start `finance_agent.py` first, check the Agent Card URL with `curl`, and ensure `FINANCE_AGENT_URL` matches the server host and port.
+Start `python -m strands_a2a_demo.finance_agent` first, check the Agent Card URL with `curl`, and ensure `FINANCE_AGENT_URL` matches the server host and port.
 
 ### `BEDROCK_MAX_TOKENS must be an integer`
 
@@ -223,10 +225,16 @@ Set `BEDROCK_MAX_TOKENS` to a positive whole number, for example `2048`.
 
 ```text
 .
-├── aws_config.py              # AWS identity and Bedrock model configuration
-├── finance_agent.py           # FinanceHelper agent and A2A server
-├── financial_tools.py         # Deterministic parsing and calculations
-├── reporter_agent.py          # ExpenseReporter agent and A2A client
+├── .agents/skills/python-project-structure/
+├── src/strands_a2a_demo/
+│   ├── __init__.py
+│   ├── aws_config.py          # AWS identity and Bedrock model configuration
+│   ├── finance_agent.py       # FinanceHelper agent and A2A server
+│   ├── financial_tools.py     # Deterministic parsing and calculations
+│   └── reporter_agent.py      # ExpenseReporter agent and A2A client
+├── finance_agent.py           # Compatibility launchers
+├── reporter_agent.py
+├── pyproject.toml
 ├── tests/
 │   ├── fakes.py               # Token-free model doubles
 │   ├── test_a2a_integration.py

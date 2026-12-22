@@ -3,7 +3,7 @@ from unittest.mock import Mock, patch
 
 from botocore.exceptions import ClientError
 
-from aws_config import (
+from strands_a2a_demo.aws_config import (
     AwsConfigurationError,
     AwsSettings,
     create_bedrock_model,
@@ -53,7 +53,7 @@ class AwsConfigTests(unittest.TestCase):
         self.assertIn("aws sso login --profile demo-sso", str(raised.exception))
         self.assertNotIn("aws_access_key", str(raised.exception))
 
-    @patch("aws_config.BedrockModel")
+    @patch("strands_a2a_demo.aws_config.BedrockModel")
     def test_bedrock_model_uses_explicit_max_tokens(self, bedrock_model):
         settings = AwsSettings("demo-sso", "us-east-1", "global.example.model", 1536)
         session = Mock()

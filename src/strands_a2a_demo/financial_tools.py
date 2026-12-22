@@ -9,6 +9,18 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 from strands import tool
 
+__all__ = [
+    "Expense",
+    "ExpenseAnalysis",
+    "analysis_as_json",
+    "analyze_expense_data",
+    "analyze_expenses",
+    "calculate_total",
+    "categorize_expense",
+    "format_money",
+    "parse_expenses",
+]
+
 
 MONEY = Decimal("0.01")
 EXPENSE_LINE = re.compile(

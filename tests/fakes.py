@@ -7,7 +7,7 @@ from typing import Any
 
 from strands.models.model import Model
 
-from financial_tools import analysis_as_json
+from strands_a2a_demo.financial_tools import analysis_as_json
 
 
 def _text_from_content(content: list[dict[str, Any]]) -> str:

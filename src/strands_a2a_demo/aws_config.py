@@ -25,6 +25,16 @@ from botocore.exceptions import (
 )
 from strands.models import BedrockModel
 
+__all__ = [
+    "AwsConfigurationError",
+    "AwsIdentity",
+    "AwsSettings",
+    "create_bedrock_model",
+    "create_boto_session",
+    "load_aws_settings",
+    "validate_aws_session",
+]
+
 
 DEFAULT_AWS_REGION = "us-east-1"
 DEFAULT_MODEL_ID = "global.anthropic.claude-sonnet-4-6"

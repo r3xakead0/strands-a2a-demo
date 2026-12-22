@@ -2,8 +2,8 @@ from decimal import Decimal
 import json
 import unittest
 
-from financial_tools import analysis_as_json, analyze_expenses, calculate_total
-from reporter_agent import SAMPLE_EXPENSES
+from strands_a2a_demo.financial_tools import analysis_as_json, analyze_expenses, calculate_total
+from strands_a2a_demo.reporter_agent import SAMPLE_EXPENSES
 
 
 class FinancialToolsTests(unittest.TestCase):

@@ -9,8 +9,8 @@ from urllib.request import urlopen
 import uvicorn
 from strands.agent.a2a_agent import A2AAgent
 
-from finance_agent import create_finance_server
-from reporter_agent import SAMPLE_EXPENSES, create_reporter_agent, extract_agent_text
+from strands_a2a_demo.finance_agent import create_finance_server
+from strands_a2a_demo.reporter_agent import SAMPLE_EXPENSES, create_reporter_agent, extract_agent_text
 from tests.fakes import ExpenseAnalysisModel, ReporterToolModel
 
 

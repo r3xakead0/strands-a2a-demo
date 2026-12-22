@@ -1,7 +1,7 @@
 from types import SimpleNamespace
 import unittest
 
-from reporter_agent import (
+from strands_a2a_demo.reporter_agent import (
     SAMPLE_EXPENSES,
     create_analyze_expenses_tool,
     extract_agent_text,

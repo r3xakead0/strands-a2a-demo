@@ -43,7 +43,7 @@ Cada conversa A2A recebe um agente `FinanceHelper` isolado por meio de `agent_fa
   - `bedrock:InvokeModel`
   - `bedrock:InvokeModelWithResponseStream`
 
-As dependências diretas do Python estão fixadas no `requirements.txt`:
+As versões das dependências diretas do Python são definidas em `pyproject.toml`.
 
 | Dependência | Versão | Finalidade |
 | --- | ---: | --- |
@@ -54,12 +54,12 @@ As dependências diretas do Python estão fixadas no `requirements.txt`:
 
 ## Instalação
 
-Crie e ative um ambiente virtual e instale as dependências:
+A partir da raiz do repositório, crie um ambiente virtual e instale a demo.
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install -e .
 ```
 
 No Windows PowerShell, ative o ambiente com:
@@ -132,7 +132,7 @@ Mantenha o ambiente virtual ativo e disponibilize as variáveis AWS nos dois ter
 Terminal 1 — inicie o `FinanceHelper`:
 
 ```bash
-python finance_agent.py
+python -m strands_a2a_demo.finance_agent
 ```
 
 Sua Agent Card fica disponível em:
@@ -144,8 +144,10 @@ curl http://127.0.0.1:9001/.well-known/agent-card.json
 Terminal 2 — execute o `ExpenseReporter`:
 
 ```bash
-python reporter_agent.py
+python -m strands_a2a_demo.reporter_agent
 ```
+
+Os comandos originais, `python finance_agent.py` e `python reporter_agent.py`, também funcionam após a instalação.
 
 O agente de relatórios envia estas transações de exemplo incorporadas:
 
@@ -213,7 +215,7 @@ Confirme se `BEDROCK_MODEL_ID` está disponível em `AWS_DEFAULT_REGION`, se o a
 
 ### O `ExpenseReporter` não consegue acessar o `FinanceHelper`
 
-Inicie `finance_agent.py` primeiro, verifique a URL da Agent Card com `curl` e confirme se `FINANCE_AGENT_URL` corresponde ao host e à porta do servidor.
+Inicie `python -m strands_a2a_demo.finance_agent` primeiro, verifique a URL da Agent Card com `curl` e confirme se `FINANCE_AGENT_URL` corresponde ao host e à porta do servidor.
 
 ### `BEDROCK_MAX_TOKENS must be an integer`
 
@@ -223,10 +225,16 @@ Defina `BEDROCK_MAX_TOKENS` como um número inteiro positivo, por exemplo, `2048
 
 ```text
 .
-├── aws_config.py              # Identidade AWS e configuração do modelo Bedrock
-├── finance_agent.py           # Agente FinanceHelper e servidor A2A
-├── financial_tools.py         # Interpretação e cálculos determinísticos
-├── reporter_agent.py          # Agente ExpenseReporter e cliente A2A
+├── .agents/skills/python-project-structure/
+├── src/strands_a2a_demo/
+│   ├── __init__.py
+│   ├── aws_config.py          # Identidade AWS e configuração do modelo Bedrock
+│   ├── finance_agent.py       # Agente FinanceHelper e servidor A2A
+│   ├── financial_tools.py     # Interpretação e cálculos determinísticos
+│   └── reporter_agent.py      # Agente ExpenseReporter e cliente A2A
+├── finance_agent.py           # Scripts de compatibilidade
+├── reporter_agent.py
+├── pyproject.toml
 ├── tests/
 │   ├── fakes.py               # Modelos simulados sem consumo de tokens
 │   ├── test_a2a_integration.py

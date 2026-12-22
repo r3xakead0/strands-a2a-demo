@@ -1,6 +1,6 @@
 import unittest
 
-from finance_agent import create_finance_agent, create_finance_server
+from strands_a2a_demo.finance_agent import create_finance_agent, create_finance_server
 from tests.fakes import StaticTextModel
 
 
